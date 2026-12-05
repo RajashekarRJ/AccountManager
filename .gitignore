@@ -1,0 +1,9 @@
+/.venv/
+/.venv-accountpro/
+/.ui-review/
+/build/
+/dist/
+.pytest_cache/
+pytest-cache-files-*/
+__pycache__/
+*.py[cod]
