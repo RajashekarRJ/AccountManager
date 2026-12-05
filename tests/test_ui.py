@@ -30,13 +30,18 @@ def qt_app():
 
 
 @pytest.fixture
-def window(qt_app, services):
+def unshown_window(qt_app, services):
     widget = MainWindow(services)
-    widget.show()
-    qt_app.processEvents()
     yield widget
     widget.close()
     qt_app.processEvents()
+
+
+@pytest.fixture
+def window(qt_app, unshown_window):
+    unshown_window.show()
+    qt_app.processEvents()
+    return unshown_window
 
 
 def visible_button(parent, text):
@@ -92,9 +97,12 @@ def confirm_changes(monkeypatch):
     monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.StandardButton.Yes)
 
 
-def test_startup_navigation_and_responsive_layout(window, services, qt_app):
+def test_startup_navigation_and_responsive_layout(unshown_window, services, qt_app):
+    window = unshown_window
     assert window.size().width() == 1600 and window.size().height() == 900
     assert window.minimumWidth() == 1100 and window.minimumHeight() == 700
+    window.show()
+    qt_app.processEvents()
     assert window.stack.count() == 2 and window.stack.currentIndex() == 0
     assert window.client_page.workspace.currentWidget() is window.client_page.none
     assert services.database.paths.database.is_file()
