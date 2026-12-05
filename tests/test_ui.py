@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QDesktopServices, QImage
-from PySide6.QtTest import QTest
+from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import (
     QApplication, QDialog, QFileDialog, QInputDialog, QLabel, QLineEdit, QMenu, QMessageBox, QPushButton, QStyle,
     QStyleOptionComboBox, QSystemTrayIcon,
@@ -30,13 +30,18 @@ def qt_app():
 
 
 @pytest.fixture
-def window(qt_app, services):
+def unshown_window(qt_app, services):
     widget = MainWindow(services)
-    widget.show()
-    qt_app.processEvents()
     yield widget
     widget.close()
     qt_app.processEvents()
+
+
+@pytest.fixture
+def window(qt_app, unshown_window):
+    unshown_window.show()
+    qt_app.processEvents()
+    return unshown_window
 
 
 def visible_button(parent, text):
@@ -92,9 +97,12 @@ def confirm_changes(monkeypatch):
     monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.StandardButton.Yes)
 
 
-def test_startup_navigation_and_responsive_layout(window, services, qt_app):
+def test_startup_navigation_and_responsive_layout(unshown_window, services, qt_app):
+    window = unshown_window
     assert window.size().width() == 1600 and window.size().height() == 900
     assert window.minimumWidth() == 1100 and window.minimumHeight() == 700
+    window.show()
+    qt_app.processEvents()
     assert window.stack.count() == 2 and window.stack.currentIndex() == 0
     assert window.client_page.workspace.currentWidget() is window.client_page.none
     assert services.database.paths.database.is_file()
@@ -174,8 +182,9 @@ def test_client_buttons_duplicate_notice_search_archive_restore_delete(window, s
 
     receive_dialog(ClientDialog, edit_client, lambda: click(visible_button(page, "Edit Client")))
     assert services.clients.get(client_id)["location"] == "Halifax"
+    search_refresh = QSignalSpy(page.debounce.timeout)
     page.query.setText("Halifax")
-    QTest.qWait(180)
+    assert search_refresh.wait(2000)
     assert page.clients.count() == 1
     page.country.setCurrentIndex(page.country.findText("Canada"))
     assert page.clients.count() == 1
@@ -248,14 +257,15 @@ def test_click_work_history_actions_and_date_filter(window, services, client, pd
 
     receive_dialog(RecordDialog, edit_record, lambda: select_menu("Edit record", lambda: click_cell("Actions")))
     assert services.history.get(record["id"])["notes"] == "Corrected"
+    search_refresh = QSignalSpy(history.model.modelReset)
     history.query.setText("REPORTING")
-    QTest.qWait(165)
+    assert search_refresh.wait(2000)
     assert history.model.rowCount() == 1 and history.model.index(0, title_column).data() == "Reporting exercise"
     history.query.setText("not found")
-    QTest.qWait(165)
+    assert search_refresh.wait(2000)
     assert history.model.rowCount() == 0
     history.query.clear()
-    QTest.qWait(165)
+    assert search_refresh.wait(2000)
     assert history.model.rowCount() == 1
 
     def filter_date(dialog):

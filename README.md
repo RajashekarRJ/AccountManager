@@ -1,5 +1,7 @@
 # AccountPro
 
+[![Windows tests](https://github.com/RajashekarRJ/AccountManager/actions/workflows/windows-tests.yml/badge.svg?branch=main)](https://github.com/RajashekarRJ/AccountManager/actions/workflows/windows-tests.yml)
+
 AccountPro is a Windows desktop application for managing client profiles, test attempts, and local PDF documents. It uses PySide6, SQLite, and the Windows user's local data directory. Client and test history features work offline. PDF and LinkedIn actions use the Windows default applications.
 
 ![AccountPro Clients view showing a fictional client profile and its work history](docs/accountpro-screenshot.png)
