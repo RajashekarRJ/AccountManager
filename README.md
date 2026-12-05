@@ -52,6 +52,8 @@ Imports skip duplicates matched by email or by name and country. An invalid row 
 
 ## Develop and package
 
+[![Windows package](https://github.com/RajashekarRJ/AccountManager/actions/workflows/windows-package.yml/badge.svg?branch=main)](https://github.com/RajashekarRJ/AccountManager/actions/workflows/windows-package.yml)
+
 On Windows, run the following using Python 3.12 or a Python 3.12 installation managed by uv.
 
 ```bat
